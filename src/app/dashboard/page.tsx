@@ -1,0 +1,476 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import {
+  LayoutDashboard,
+  Calendar,
+  Edit3,
+  Camera,
+  Users,
+  Image as ImageIcon,
+  Upload,
+  Settings,
+  LogOut,
+  ExternalLink,
+  Save,
+  Plus,
+  Trash2,
+  Crown,
+} from 'lucide-react';
+import { EventRecord, GalleryItem, Guest, RSVP, SafeUser } from '@/types';
+
+const MENU = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'events', label: 'My Events', icon: Calendar },
+  { id: 'editor', label: 'Invitation Editor', icon: Edit3 },
+  { id: 'photobooth', label: 'Virtual Photobooth', icon: Camera },
+  { id: 'rsvp', label: 'Guest & RSVP', icon: Users },
+  { id: 'gallery', label: 'Gallery', icon: ImageIcon },
+  { id: 'upload', label: 'Media Upload', icon: Upload },
+  { id: 'account', label: 'Account Settings', icon: Settings },
+];
+
+export default function ClientDashboardPage() {
+  const router = useRouter();
+  const [tab, setTab] = useState('overview');
+  const [user, setUser] = useState<SafeUser | null>(null);
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
+  const [rsvps, setRsvps] = useState<RSVP[]>([]);
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState('');
+  const [newGuestName, setNewGuestName] = useState('');
+  const [newGuestPhone, setNewGuestPhone] = useState('');
+
+  const loadEventDetails = async (eventId: string) => {
+    const res = await fetch(`/api/events/${eventId}`);
+    if (res.ok) {
+      const data = await res.json();
+      setSelectedEvent(data.event);
+      setRsvps(data.rsvps || []);
+      setGuests(data.guests || []);
+      setGallery(data.gallery || []);
+    }
+  };
+
+  useEffect(() => {
+    (async () => {
+      const meRes = await fetch('/api/auth/me');
+      if (!meRes.ok) {
+        router.push('/login');
+        return;
+      }
+      const meData = await meRes.json();
+      setUser(meData.user);
+
+      const evRes = await fetch('/api/events');
+      const evData = await evRes.json();
+      const list: EventRecord[] = evData.events || [];
+      setEvents(list);
+      if (list.length > 0) {
+        await loadEventDetails(list[0].event_id);
+      }
+      setLoading(false);
+    })();
+  }, [router]);
+
+  const handleSaveInvitation = async () => {
+    if (!selectedEvent) return;
+    const res = await fetch(`/api/events/${selectedEvent.event_id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event_name: selectedEvent.event_name,
+        event_date: selectedEvent.event_date,
+        invitation_data: selectedEvent.invitation_data,
+      }),
+    });
+    if (res.ok) {
+      setNotice('Perubahan undangan berhasil disimpan dan langsung aktif!');
+    }
+  };
+
+  const handleAddGuest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEvent || !newGuestName.trim()) return;
+    const res = await fetch(`/api/events/${selectedEvent.event_id}/guests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newGuestName, phone: newGuestPhone }),
+    });
+    if (res.ok) {
+      setNewGuestName('');
+      setNewGuestPhone('');
+      loadEventDetails(selectedEvent.event_id);
+    }
+  };
+
+  const handleDeleteGuest = async (guestId: string) => {
+    if (!selectedEvent) return;
+    await fetch(`/api/events/${selectedEvent.event_id}/guests`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guest_id: guestId }),
+    });
+    loadEventDetails(selectedEvent.event_id);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!selectedEvent || !e.target.files?.[0]) return;
+    const formData = new FormData();
+    formData.append('file', e.target.files[0]);
+    formData.append('event_id', selectedEvent.event_id);
+    formData.append('subfolder', 'GALLERY');
+    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    if (res.ok) {
+      setNotice('Foto berhasil diunggah ke folder event Anda!');
+      loadEventDetails(selectedEvent.event_id);
+    } else {
+      const err = await res.json();
+      setNotice(err.error || 'Gagal mengunggah file.');
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.push('/login');
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0E0B09] text-[#F3E5AB] flex items-center justify-center">
+        Memuat Client Dashboard...
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0E0B09] text-[#F7F3EB] flex">
+      {/* SIDEBAR */}
+      <aside className="w-64 shrink-0 border-r border-[#D4AF37]/20 bg-[#14100D] p-4 hidden lg:flex flex-col">
+        <div className="flex items-center gap-2 px-3 py-3 mb-6">
+          <Crown className="w-5 h-5 text-[#D4AF37]" />
+          <span className="font-serif text-lg font-semibold gold-gradient-text">SHINE CLIENT</span>
+        </div>
+        <nav className="space-y-1 flex-1">
+          {MENU.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => setTab(m.id)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
+                tab === m.id
+                  ? 'bg-[#D4AF37] text-[#0E0B09] font-semibold'
+                  : 'text-[#E5DEC9]/75 hover:bg-white/5'
+              }`}
+            >
+              <m.icon className="w-4 h-4" />
+              <span>{m.label}</span>
+            </button>
+          ))}
+        </nav>
+        <button
+          onClick={handleLogout}
+          className="mt-4 flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs text-red-300 hover:bg-red-500/10"
+        >
+          <LogOut className="w-4 h-4" /> Keluar
+        </button>
+      </aside>
+
+      {/* MAIN */}
+      <main className="flex-1 p-6 sm:p-8 overflow-y-auto">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="font-serif text-3xl font-semibold text-[#F3E5AB]">
+              Selamat Datang, {user?.name}
+            </h1>
+            <p className="text-xs text-[#E5DEC9]/65">Kelola undangan digital & virtual photobooth Anda</p>
+          </div>
+          {selectedEvent && (
+            <div className="flex gap-2">
+              <Link
+                href={`/invitation/${selectedEvent.invitation_slug}`}
+                target="_blank"
+                className="px-4 py-2 rounded-xl border border-[#D4AF37]/40 text-xs text-[#F3E5AB] flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> Preview Undangan
+              </Link>
+              <Link
+                href={`/photobooth/${selectedEvent.event_id}`}
+                target="_blank"
+                className="px-4 py-2 rounded-xl bg-[#D4AF37] text-[#0E0B09] text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Camera className="w-3.5 h-3.5" /> Buka Photobooth
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {notice && (
+          <div className="mb-6 p-4 rounded-2xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-xs text-[#F3E5AB] flex justify-between">
+            <span>{notice}</span>
+            <button onClick={() => setNotice('')}>✕</button>
+          </div>
+        )}
+
+        {tab === 'overview' && selectedEvent && (
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div className="glass-luxury rounded-2xl p-5">
+              <div className="text-xs text-[#E5DEC9]/70">Event Aktif</div>
+              <div className="font-serif text-xl text-[#F3E5AB] mt-1">{selectedEvent.event_name}</div>
+              <div className="text-xs text-[#D4AF37] mt-1">Status: {selectedEvent.status}</div>
+            </div>
+            <div className="glass-luxury rounded-2xl p-5">
+              <div className="text-xs text-[#E5DEC9]/70">Total RSVP Masuk</div>
+              <div className="font-serif text-3xl font-bold text-[#D4AF37] mt-1">{rsvps.length}</div>
+            </div>
+            <div className="glass-luxury rounded-2xl p-5">
+              <div className="text-xs text-[#E5DEC9]/70">Daftar Tamu</div>
+              <div className="font-serif text-3xl font-bold text-[#D4AF37] mt-1">{guests.length}</div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'events' && (
+          <div className="grid sm:grid-cols-2 gap-4">
+            {events.map((ev) => (
+              <div key={ev.event_id} className="glass-luxury rounded-2xl p-5 space-y-3">
+                <div className="font-serif text-xl text-[#F3E5AB]">{ev.event_name}</div>
+                <div className="text-xs text-[#E5DEC9]/70">Tanggal: {ev.event_date} • Status: {ev.status}</div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      loadEventDetails(ev.event_id);
+                      setTab('editor');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[#D4AF37] text-[#0E0B09] text-xs font-semibold"
+                  >
+                    Edit Undangan
+                  </button>
+                  <Link
+                    href={`/invitation/${ev.invitation_slug}`}
+                    target="_blank"
+                    className="px-4 py-2 rounded-xl border border-[#D4AF37]/40 text-xs"
+                  >
+                    Preview
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'editor' && selectedEvent && (
+          <div className="glass-luxury rounded-2xl p-6 space-y-5 max-w-3xl">
+            <h2 className="font-serif text-2xl text-[#F3E5AB]">Invitation Editor</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs text-[#D4AF37] block mb-1">Nama Mempelai Pria</label>
+                <input
+                  type="text"
+                  value={selectedEvent.invitation_data.groom_name}
+                  onChange={(e) =>
+                    setSelectedEvent({
+                      ...selectedEvent,
+                      invitation_data: { ...selectedEvent.invitation_data, groom_name: e.target.value },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#D4AF37] block mb-1">Nama Mempelai Wanita</label>
+                <input
+                  type="text"
+                  value={selectedEvent.invitation_data.bride_name}
+                  onChange={(e) =>
+                    setSelectedEvent({
+                      ...selectedEvent,
+                      invitation_data: { ...selectedEvent.invitation_data, bride_name: e.target.value },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#D4AF37] block mb-1">Tanggal Akad</label>
+                <input
+                  type="date"
+                  value={selectedEvent.invitation_data.akad_date}
+                  onChange={(e) =>
+                    setSelectedEvent({
+                      ...selectedEvent,
+                      invitation_data: { ...selectedEvent.invitation_data, akad_date: e.target.value },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#D4AF37] block mb-1">Lokasi Akad</label>
+                <input
+                  type="text"
+                  value={selectedEvent.invitation_data.akad_venue}
+                  onChange={(e) =>
+                    setSelectedEvent({
+                      ...selectedEvent,
+                      invitation_data: { ...selectedEvent.invitation_data, akad_venue: e.target.value },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-[#D4AF37] block mb-1">Pesan Penutup</label>
+              <textarea
+                rows={3}
+                value={selectedEvent.invitation_data.closing_message}
+                onChange={(e) =>
+                  setSelectedEvent({
+                    ...selectedEvent,
+                    invitation_data: { ...selectedEvent.invitation_data, closing_message: e.target.value },
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
+              />
+            </div>
+            <button
+              onClick={handleSaveInvitation}
+              className="px-6 py-2.5 rounded-xl bg-[#D4AF37] text-[#0E0B09] font-semibold text-xs flex items-center gap-2"
+            >
+              <Save className="w-4 h-4" /> Simpan Perubahan
+            </button>
+          </div>
+        )}
+
+        {tab === 'photobooth' && selectedEvent && (
+          <div className="glass-luxury rounded-2xl p-6 max-w-xl space-y-4">
+            <h2 className="font-serif text-2xl text-[#F3E5AB]">Pengaturan Virtual Photobooth</h2>
+            <div>
+              <label className="text-xs text-[#D4AF37] block mb-1">Judul Event di Frame</label>
+              <input
+                type="text"
+                value={selectedEvent.invitation_data.photobooth_config.event_title}
+                onChange={(e) =>
+                  setSelectedEvent({
+                    ...selectedEvent,
+                    invitation_data: {
+                      ...selectedEvent.invitation_data,
+                      photobooth_config: {
+                        ...selectedEvent.invitation_data.photobooth_config,
+                        event_title: e.target.value,
+                      },
+                    },
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={handleSaveInvitation}
+                className="px-5 py-2.5 rounded-xl bg-[#D4AF37] text-[#0E0B09] font-semibold text-xs"
+              >
+                Simpan Konfigurasi
+              </button>
+              <Link
+                href={`/photobooth/${selectedEvent.event_id}`}
+                target="_blank"
+                className="px-5 py-2.5 rounded-xl border border-[#D4AF37]/40 text-xs"
+              >
+                Buka Halaman Photobooth Tamu
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {tab === 'rsvp' && (
+          <div className="space-y-6">
+            <form onSubmit={handleAddGuest} className="glass-luxury rounded-2xl p-4 flex flex-wrap gap-3">
+              <input
+                type="text"
+                placeholder="Nama Tamu"
+                value={newGuestName}
+                onChange={(e) => setNewGuestName(e.target.value)}
+                required
+                className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs flex-1"
+              />
+              <input
+                type="text"
+                placeholder="No. WhatsApp"
+                value={newGuestPhone}
+                onChange={(e) => setNewGuestPhone(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs"
+              />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-[#D4AF37] text-[#0E0B09] text-xs font-semibold flex items-center gap-1">
+                <Plus className="w-3.5 h-3.5" /> Tambah Tamu
+              </button>
+            </form>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="glass-luxury rounded-2xl p-5 space-y-3">
+                <h3 className="font-serif text-xl text-[#F3E5AB]">Daftar Tamu ({guests.length})</h3>
+                {guests.map((g) => (
+                  <div key={g.guest_id} className="flex items-center justify-between p-3 rounded-xl bg-black/30 text-xs">
+                    <div>
+                      <div className="font-medium">{g.name}</div>
+                      <div className="text-[#E5DEC9]/60">{g.phone}</div>
+                    </div>
+                    <button onClick={() => handleDeleteGuest(g.guest_id)} className="text-red-400">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="glass-luxury rounded-2xl p-5 space-y-3">
+                <h3 className="font-serif text-xl text-[#F3E5AB]">RSVP & Ucapan ({rsvps.length})</h3>
+                {rsvps.map((r) => (
+                  <div key={r.rsvp_id} className="p-3 rounded-xl bg-black/30 text-xs">
+                    <div className="flex justify-between font-medium">
+                      <span>{r.guest_name}</span>
+                      <span className="text-[#D4AF37] uppercase">{r.attendance}</span>
+                    </div>
+                    <p className="text-[#E5DEC9]/75 mt-1">{r.message}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'gallery' && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {gallery.map((g) => (
+              <div key={g.media_id} className="glass-luxury rounded-2xl overflow-hidden">
+                <img src={g.url} alt={g.caption} className="w-full h-40 object-cover" />
+                <div className="p-2 text-xs truncate">{g.caption}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'upload' && (
+          <div className="glass-luxury rounded-2xl p-8 max-w-lg text-center space-y-4">
+            <Upload className="w-10 h-10 text-[#D4AF37] mx-auto" />
+            <h3 className="font-serif text-xl text-[#F3E5AB]">Unggah Foto ke Folder Event</h3>
+            <p className="text-xs text-[#E5DEC9]/70">Format: JPG, PNG, WEBP (Maks. 10 MB)</p>
+            <input type="file" accept="image/*" onChange={handleFileUpload} className="text-xs" />
+          </div>
+        )}
+
+        {tab === 'account' && user && (
+          <div className="glass-luxury rounded-2xl p-6 max-w-md space-y-2 text-sm">
+            <div><span className="text-[#D4AF37]">Nama:</span> {user.name}</div>
+            <div><span className="text-[#D4AF37]">Email:</span> {user.email}</div>
+            <div><span className="text-[#D4AF37]">Role:</span> {user.role}</div>
+            <div><span className="text-[#D4AF37]">Status:</span> {user.status}</div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
