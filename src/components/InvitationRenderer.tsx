@@ -18,6 +18,8 @@ import {
   Send,
 } from 'lucide-react';
 import { InvitationData, InvitationTheme, RSVP } from '@/types';
+import { CULTURAL_CONFIGS } from '@/lib/culturalThemes';
+import CulturalCover from '@/components/themes/CulturalCover';
 
 interface Props {
   eventId: string;
@@ -238,49 +240,17 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
       {/* OPENING ENVELOPE / COVER */}
       <AnimatePresence>
         {!opened && (
-          <motion.div
-            exit={
-              cat === 'bali'
-                ? { opacity: 0, scale: 1.15 }
-                : cat === 'minangkabau'
-                ? { opacity: 0, y: -120 }
-                : { opacity: 0, y: -40 }
-            }
-            transition={{ duration: 0.75 }}
-            className="fixed inset-0 z-40 flex items-center justify-center p-6 text-center"
-            style={{ backgroundColor: p.bg, ...patternStyle }}
-          >
-            <div
-              className="absolute inset-0 bg-cover bg-center opacity-20"
-              style={{ backgroundImage: `url('${data.cover_photo}')` }}
-            />
-            <div
-              className={`relative z-10 max-w-md w-full p-8 backdrop-blur-md bg-black/55 ${cardShape}`}
-              style={{ borderColor: `${p.primary}88` }}
-            >
-              <AdatOrnament category={cat} color={p.primary} />
-              <p className="text-xs uppercase tracking-[0.25em] mb-2" style={{ color: p.primary }}>
-                Undangan Pernikahan • {theme.adat_label}
-              </p>
-              <h1 className="font-serif text-4xl sm:text-5xl font-semibold mb-4">
-                {data.groom_name.split(' ')[0]} & {data.bride_name.split(' ')[0]}
-              </h1>
-              <p className="text-xs opacity-80 mb-8">
-                Kepada Yth. Bapak/Ibu/Saudara/i, kami mengundang Anda untuk merayakan hari bahagia kami.
-              </p>
-              <button
-                onClick={() => {
-                  setOpened(true);
-                  setMusicOn(true);
-                  audioRef.current?.play().catch(() => {});
-                }}
-                className="px-8 py-3.5 rounded-full font-semibold text-sm text-[#0E0B09] shadow-lg transition hover:scale-105"
-                style={{ backgroundColor: p.primary }}
-              >
-                Buka Undangan
-              </button>
-            </div>
-          </motion.div>
+          <CulturalCover
+            theme={theme}
+            groomName={data.groom_name}
+            brideName={data.bride_name}
+            coverPhoto={data.cover_photo}
+            onOpen={() => {
+              setOpened(true);
+              setMusicOn(true);
+              audioRef.current?.play().catch(() => {});
+            }}
+          />
         )}
       </AnimatePresence>
 

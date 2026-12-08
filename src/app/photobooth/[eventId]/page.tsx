@@ -14,8 +14,10 @@ const FILTERS = [
 
 const FRAMES = [
   { id: 'gold', label: 'Champagne Gold', border: '#D4AF37', bg: '#1A1412' },
-  { id: 'maroon', label: 'Minang Maroon', border: '#D4AF37', bg: '#3B0D0D' },
-  { id: 'emerald', label: 'Melayu Emerald', border: '#D4AF37', bg: '#07271C' },
+  { id: 'jawa', label: 'Keraton Jawa', border: '#C5A059', bg: '#2A1810' },
+  { id: 'maroon', label: 'Songket Minang', border: '#D4AF37', bg: '#3B0D0D' },
+  { id: 'sunda', label: 'Sunda Floral', border: '#C5A059', bg: '#1E3A2A' },
+  { id: 'bali', label: 'Puri Agung Bali', border: '#B8860B', bg: '#1C1410' },
 ];
 
 export default function VirtualPhotoboothPage() {
