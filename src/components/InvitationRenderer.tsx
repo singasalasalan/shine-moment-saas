@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -32,7 +32,9 @@ function getThemePatternStyle(category: string, primary: string): React.CSSPrope
   switch (category) {
     case 'jawa':
       return {
-        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 60 L60 0 M-15 15 L15 -15 M45 75 L75 45' stroke='${encoded}' stroke-opacity='0.09' stroke-width='2'/%3E%3C/svg%3E")`,
+        backgroundImage: `url("/themes/jawa/patterns/batik.svg")`,
+        backgroundSize: '260px',
+        backgroundRepeat: 'repeat',
       };
     case 'sunda':
       return {
@@ -63,11 +65,11 @@ function getThemePatternStyle(category: string, primary: string): React.CSSPrope
 function AdatOrnament({ category, color }: { category: string; color: string }) {
   if (category === 'jawa') {
     return (
-      <svg viewBox="0 0 120 140" className="w-24 h-28 mx-auto mb-4" fill="none">
-        <path d="M60 8 L98 90 Q105 115 60 130 Q15 115 22 90 Z" stroke={color} strokeWidth="2.5" fill={`${color}18`} />
-        <path d="M60 24 L82 88 Q60 112 38 88 Z" stroke={color} strokeWidth="1.5" />
-        <circle cx="60" cy="68" r="10" stroke={color} strokeWidth="1.5" />
-      </svg>
+      <div className="relative flex items-center justify-center gap-3 mb-4">
+        <img src="/themes/jawa/ornaments/wing-left.webp" alt="Sayap Keraton Kiri" className="w-12 sm:w-16 opacity-85" />
+        <img src="/themes/jawa/ornaments/gunungan.webp" alt="Gunungan Jawa" className="w-20 sm:w-24 drop-shadow-[0_0_15px_rgba(212,175,55,0.4)]" />
+        <img src="/themes/jawa/ornaments/wing-right.webp" alt="Sayap Keraton Kanan" className="w-12 sm:w-16 opacity-85" />
+      </div>
     );
   }
   if (category === 'sunda') {
@@ -132,6 +134,7 @@ function AdatOrnament({ category, color }: { category: string; color: string }) 
 }
 
 export default function InvitationRenderer({ eventId, theme, data, isDemo = false, initialRsvps = [] }: Props) {
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [opened, setOpened] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -210,6 +213,11 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
       className="min-h-screen relative overflow-x-hidden"
       style={{ backgroundColor: p.bg, color: p.accent, ...patternStyle }}
     >
+      <audio
+        ref={audioRef}
+        src={data.music_url || (cat === 'jawa' ? '/themes/jawa/audio/gending.mp3' : '')}
+        loop
+      />
       {isDemo && (
         <div className="fixed top-0 inset-x-0 z-50 bg-black/85 backdrop-blur-md border-b border-[#D4AF37]/40 px-4 py-2.5 flex items-center justify-between">
           <div className="text-xs sm:text-sm text-[#F3E5AB] flex items-center gap-2">
@@ -264,6 +272,7 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
                 onClick={() => {
                   setOpened(true);
                   setMusicOn(true);
+                  audioRef.current?.play().catch(() => {});
                 }}
                 className="px-8 py-3.5 rounded-full font-semibold text-sm text-[#0E0B09] shadow-lg transition hover:scale-105"
                 style={{ backgroundColor: p.primary }}
@@ -279,7 +288,12 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
       {opened && (
         <div className="fixed bottom-6 right-6 z-40 flex flex-col gap-3">
           <button
-            onClick={() => setMusicOn(!musicOn)}
+            onClick={() => {
+              const next = !musicOn;
+              setMusicOn(next);
+              if (next) audioRef.current?.play().catch(() => {});
+              else audioRef.current?.pause();
+            }}
             className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg border"
             style={{ backgroundColor: p.secondary, borderColor: p.primary, color: p.accent }}
             title="Musik Latar"
@@ -371,6 +385,9 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
 
         {/* LOVE STORY */}
         <section className="space-y-6">
+          {cat === 'jawa' && (
+            <img src="/themes/jawa/ornaments/wayang.webp" alt="Wayang Jawa" className="w-20 mx-auto opacity-85" />
+          )}
           <h3 className="font-serif text-3xl font-semibold" style={{ color: p.primary }}>Kisah Cinta Kami</h3>
           <div className="space-y-4 text-left">
             {data.love_story.map((item, idx) => (
