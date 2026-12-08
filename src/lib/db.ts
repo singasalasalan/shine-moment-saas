@@ -4,7 +4,7 @@ import { google } from 'googleapis';
 import { DatabaseSchema } from '@/types';
 import { generateSeedDatabase } from './seed';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL ? '/tmp/shine-moment-data' : path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 
 let memoryCache: DatabaseSchema | null = null;

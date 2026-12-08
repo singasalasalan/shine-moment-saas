@@ -34,8 +34,10 @@ async function getDriveClient() {
 }
 
 export async function createEventDriveFolders(userId: string, eventId: string): Promise<string> {
-  // Always create local mirror directory
-  const baseLocal = path.join(process.cwd(), 'public', 'uploads', userId, eventId);
+  // Always create local mirror directory (use /tmp on Vercel)
+  const baseLocal = process.env.VERCEL
+    ? path.join('/tmp/shine-moment-uploads', userId, eventId)
+    : path.join(process.cwd(), 'public', 'uploads', userId, eventId);
   for (const sub of SUBFOLDERS) {
     fs.mkdirSync(path.join(baseLocal, sub), { recursive: true });
   }
@@ -95,7 +97,9 @@ export async function saveUploadedFile(params: {
 }): Promise<{ url: string; driveFileId: string }> {
   const safeName = `${Date.now()}-${params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const relDir = path.join('uploads', params.userId, params.eventId, params.subfolder);
-  const absDir = path.join(process.cwd(), 'public', relDir);
+  const absDir = process.env.VERCEL
+    ? path.join('/tmp/shine-moment-uploads', params.userId, params.eventId, params.subfolder)
+    : path.join(process.cwd(), 'public', relDir);
   fs.mkdirSync(absDir, { recursive: true });
 
   const absPath = path.join(absDir, safeName);
