@@ -2,8 +2,15 @@ import { notFound } from 'next/navigation';
 import { getDb } from '@/lib/db';
 import InvitationRenderer from '@/components/InvitationRenderer';
 
-export default async function PublicInvitationPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PublicInvitationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ to?: string }>;
+}) {
   const { slug } = await params;
+  const { to } = await searchParams;
   const db = await getDb();
   const event = db.Events.find((e) => e.invitation_slug === slug && e.status === 'active');
   if (!event) return notFound();
@@ -17,6 +24,7 @@ export default async function PublicInvitationPage({ params }: { params: Promise
       theme={theme}
       data={event.invitation_data}
       isDemo={false}
+      guestTitle={to}
       initialRsvps={rsvps}
     />
   );

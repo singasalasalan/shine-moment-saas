@@ -34,6 +34,7 @@ interface Props {
   theme: InvitationTheme;
   data: InvitationData;
   isDemo?: boolean;
+  guestTitle?: string;
   initialRsvps?: RSVP[];
 }
 
@@ -46,7 +47,7 @@ function formatIndonesianDay(dateStr: string): string {
   }
 }
 
-export default function InvitationRenderer({ eventId, theme, data, isDemo = false, initialRsvps = [] }: Props) {
+export default function InvitationRenderer({ eventId, theme, data, isDemo = false, guestTitle, initialRsvps = [] }: Props) {
   if (theme.adat_category === 'jawa') {
     return (
       <JawaInvitation
@@ -54,6 +55,7 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
         theme={theme}
         data={data}
         isDemo={isDemo}
+        guestTitle={guestTitle}
         initialRsvps={initialRsvps}
       />
     );
