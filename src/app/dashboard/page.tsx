@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { EventRecord, GalleryItem, Guest, RSVP, SafeUser } from '@/types';
 import { QURAN_AYAT_OPTIONS } from '@/lib/quranAyat';
+import { JAVANESE_TRADITIONS } from '@/lib/javaneseTraditions';
 
 const MENU = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -437,6 +438,66 @@ export default function ClientDashboardPage() {
               <div>
                 <label className="text-xs text-[#E5DEC9]/70 block mb-1">Unggah Foto Venue (ke Google Drive Event)</label>
                 <input type="file" accept="image/*" onChange={handleVenuePhotoUpload} className="text-xs" />
+              </div>
+            </div>
+
+            {/* Personal Letters */}
+            <div className="p-4 rounded-2xl bg-black/30 space-y-3 border border-white/10">
+              <h3 className="text-xs uppercase tracking-widest text-[#D4AF37]">Surat Mempelai &amp; Doa Orang Tua</h3>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Surat Mempelai Pria</label>
+                  <textarea
+                    rows={3}
+                    value={selectedEvent.invitation_data.groom_letter || ''}
+                    onChange={(e) => updateInv({ groom_letter: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Surat Mempelai Wanita</label>
+                  <textarea
+                    rows={3}
+                    value={selectedEvent.invitation_data.bride_letter || ''}
+                    onChange={(e) => updateInv({ bride_letter: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs text-[#E5DEC9]/70 block mb-1">Pesan &amp; Doa Orang Tua</label>
+                <textarea
+                  rows={2}
+                  value={selectedEvent.invitation_data.parents_message || ''}
+                  onChange={(e) => updateInv({ parents_message: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Tradisi Jawa Toggles */}
+            <div className="p-4 rounded-2xl bg-black/30 space-y-3 border border-white/10">
+              <h3 className="text-xs uppercase tracking-widest text-[#D4AF37]">Tradisi Adat Jawa yang Ditampilkan</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                {JAVANESE_TRADITIONS.map((tr) => {
+                  const enabled = selectedEvent.invitation_data.traditions_enabled || JAVANESE_TRADITIONS.map((x) => x.id);
+                  const checked = enabled.includes(tr.id);
+                  return (
+                    <label key={tr.id} className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          const next = e.target.checked
+                            ? [...enabled, tr.id]
+                            : enabled.filter((id) => id !== tr.id);
+                          updateInv({ traditions_enabled: next });
+                        }}
+                      />
+                      <span>{tr.title.split(' &')[0]}</span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 

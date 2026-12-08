@@ -54,17 +54,36 @@ export interface InvitationData {
   quote_text?: string;
   quote_author?: string;
 
-  // Schedule
+  // Personal Letters & Stories
+  groom_letter?: string;
+  bride_letter?: string;
+  parents_message?: string;
+  proposal_moment?: string;
+  journey_to_wedding?: string;
+  future_hopes?: string;
+
+  // Cultural Traditions (ordered list of enabled tradition IDs)
+  traditions_enabled?: string[];
+
+  // Schedule & Separate Venues
   akad_date: string;
   akad_time: string;
   akad_venue: string;
   akad_address?: string;
+  akad_photo?: string;
+  akad_lat?: string;
+  akad_lng?: string;
+  akad_maps_url?: string;
   resepsi_date: string;
   resepsi_time: string;
   resepsi_venue: string;
   resepsi_address?: string;
+  resepsi_photo?: string;
+  resepsi_lat?: string;
+  resepsi_lng?: string;
+  resepsi_maps_url?: string;
 
-  // Location & Maps
+  // Fallback Location & Maps
   venue_name?: string;
   venue_address?: string;
   venue_description?: string;
@@ -73,8 +92,10 @@ export interface InvitationData {
   venue_lng?: string;
   maps_url: string;
 
-  // Gallery & Dress Code
+  // Gallery, Video, FAQ & Dress Code
   gallery_photos: string[];
+  video_url?: string;
+  guest_faqs?: { q: string; a: string }[];
   dress_code?: {
     title: string;
     description: string;

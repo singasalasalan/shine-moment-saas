@@ -25,6 +25,7 @@ import { CULTURAL_CONFIGS } from '@/lib/culturalThemes';
 import { QURAN_AYAT_OPTIONS } from '@/lib/quranAyat';
 import CulturalCover from '@/components/themes/CulturalCover';
 import { CulturalDivider } from '@/components/themes/CulturalDecor';
+import JawaInvitation from '@/components/themes/JawaInvitation';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -46,6 +47,18 @@ function formatIndonesianDay(dateStr: string): string {
 }
 
 export default function InvitationRenderer({ eventId, theme, data, isDemo = false, initialRsvps = [] }: Props) {
+  if (theme.adat_category === 'jawa') {
+    return (
+      <JawaInvitation
+        eventId={eventId}
+        theme={theme}
+        data={data}
+        isDemo={isDemo}
+        initialRsvps={initialRsvps}
+      />
+    );
+  }
+
   const audioRef = useRef<HTMLAudioElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
 
@@ -181,7 +194,7 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
     >
       <audio
         ref={audioRef}
-        src={data.music_url || (cat === 'jawa' ? '/themes/jawa/audio/gending.mp3' : '')}
+        src={data.music_url || ''}
         loop
       />
 
@@ -267,7 +280,7 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
               alt="Wedding Editorial Cover"
               className="w-full h-[380px] sm:h-[460px] object-cover shadow-2xl"
               style={{
-                borderRadius: cat === 'jawa' ? '160px 160px 16px 16px' : cat === 'sunda' ? '48px' : '12px',
+                borderRadius: cat === 'sunda' ? '48px' : '12px',
                 border: `1px solid ${p.primary}55`,
               }}
             />
@@ -330,7 +343,7 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
                   loading="lazy"
                   className="w-full h-[380px] object-cover shadow-xl"
                   style={{
-                    borderRadius: cat === 'jawa' ? '120px 120px 8px 8px' : '16px',
+                    borderRadius: '16px',
                     border: `1px solid ${p.primary}66`,
                   }}
                 />
@@ -362,7 +375,7 @@ export default function InvitationRenderer({ eventId, theme, data, isDemo = fals
                   loading="lazy"
                   className="w-full h-[380px] object-cover shadow-xl"
                   style={{
-                    borderRadius: cat === 'jawa' ? '120px 120px 8px 8px' : '16px',
+                    borderRadius: '16px',
                     border: `1px solid ${p.primary}66`,
                   }}
                 />

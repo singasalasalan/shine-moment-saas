@@ -12,7 +12,7 @@ export default async function DemoPage({ params }: { params: Promise<{ slug: str
   const sampleData = createDefaultInvitationData(
     'Raden Bagus Pratama',
     'Putri Ayu Lestari',
-    '2026-10-18'
+    '2027-06-14'
   );
 
   return (
