@@ -14,7 +14,7 @@ export const CULTURAL_CONFIGS: Record<string, CulturalConfig> = {
     title: 'Royal Javanese Heritage',
     subtitle: 'Pawiwahan Agung Keraton',
     coverType: 'pendopo-gate',
-    openingButtonText: 'Buka Gerbang Pendopo',
+    openingButtonText: 'Buka Undangan',
     scrollAtmosphere: 'Memasuki Pendopo Agung Keraton Jawa',
     patternCss: {
       backgroundImage: 'url("/themes/jawa/patterns/batik.svg")',
