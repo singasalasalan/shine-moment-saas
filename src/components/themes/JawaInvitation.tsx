@@ -81,7 +81,6 @@ export default function JawaInvitation({
   const [activeStoryPhoto, setActiveStoryPhoto] = useState(
     data.love_story[0]?.photo || '/themes/jawa/photos/story-1.jpg'
   );
-  const [activeTraditionIdx, setActiveTraditionIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showBackTop, setShowBackTop] = useState(false);
 
@@ -115,7 +114,6 @@ export default function JawaInvitation({
   const enabledTraditions = JAVANESE_TRADITIONS.filter(
     (t) => !data.traditions_enabled || data.traditions_enabled.includes(t.id)
   );
-  const activeTradition = enabledTraditions[activeTraditionIdx] || enabledTraditions[0];
 
   const groomFirst = data.groom_nickname || data.groom_name.split(' ')[0];
   const brideFirst = data.bride_nickname || data.bride_name.split(' ')[0];
@@ -226,7 +224,12 @@ export default function JawaInvitation({
   );
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-[#160E09] text-[#F5EAD7] overflow-x-hidden">
+    <div ref={rootRef} className="min-h-screen bg-[#160E09] text-[#F5EAD7] overflow-x-hidden relative">
+      {/* FIXED SIGNATURE JAVANESE BACKGROUND CANVAS */}
+      <div
+        className="fixed inset-0 bg-cover bg-bottom bg-no-repeat pointer-events-none z-0"
+        style={{ backgroundImage: 'url("/themes/jawa/bg-jawa.jpg")' }}
+      />
       <audio ref={audioRef} src={data.music_url || '/themes/jawa/audio/gending.mp3'} loop />
 
       {/* DEMO NOTICE BAR */}
@@ -253,17 +256,10 @@ export default function JawaInvitation({
             className="fixed inset-0 z-40 flex items-center justify-center p-6 text-center bg-[#140C08]"
           >
             <div
-              className="absolute inset-0 bg-cover bg-center opacity-30"
-              style={{ backgroundImage: `url('${data.cover_photo}')` }}
+              className="absolute inset-0 bg-cover bg-bottom"
+              style={{ backgroundImage: `url('/themes/jawa/bg-jawa.jpg')` }}
             />
-            <div
-              className="absolute inset-0 opacity-20"
-              style={{
-                backgroundImage: 'url("/themes/jawa/patterns/batik.svg")',
-                backgroundSize: '260px',
-              }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#140C08]/75 via-[#140C08]/45 to-[#140C08]" />
+            <div className="absolute inset-0 bg-[#1B100A]/75 backdrop-blur-[1px]" />
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -412,7 +408,7 @@ export default function JawaInvitation({
       {/* ========================================================= */}
       {/* BAB 02 — THE COUPLE (WARM IVORY EDITORIAL MANUSCRIPT)     */}
       {/* ========================================================= */}
-      <section id="bab-couple" className="bg-[#F4EDE1] text-[#2A1D15] py-28 px-6">
+      <section id="bab-couple" className="relative z-10 bg-[#F4EDE1]/88 backdrop-blur-[2px] text-[#2A1D15] py-28 px-6">
         <div className="max-w-5xl mx-auto space-y-28">
           {/* Salam & Ayat — Quiet Reverent Typography */}
           {(sec.show_greeting || sec.show_ayah) && (
@@ -503,7 +499,7 @@ export default function JawaInvitation({
       {/* ========================================================= */}
       {/* BAB 03 — OUR STORY (STICKY STORYTELLING + LETTERS)        */}
       {/* ========================================================= */}
-      <section id="bab-story" className="bg-[#1C120C] text-[#F5EAD7] py-28 px-6">
+      <section id="bab-story" className="relative z-10 bg-[#1C120C]/90 backdrop-blur-[2px] text-[#F5EAD7] py-28 px-6">
         <div className="max-w-5xl mx-auto space-y-24">
           <div className="chapter-reveal space-y-2 max-w-xl">
             <p className="text-[11px] uppercase tracking-[0.35em] text-[#D4AF37]">Bab 03 — Our Story</p>
@@ -601,7 +597,7 @@ export default function JawaInvitation({
       {/* BAB 04 — THE JAVANESE HERITAGE (CULTURAL EDITORIAL)       */}
       {/* ========================================================= */}
       {enabledTraditions.length > 0 && (
-        <section id="bab-heritage" className="bg-[#EFE7D8] text-[#261B13] py-28 px-6">
+        <section id="bab-heritage" className="relative z-10 bg-[#F5EDE0]/82 backdrop-blur-[2px] text-[#261B13] py-28 px-6">
           <div className="max-w-5xl mx-auto space-y-20">
             <div className="chapter-reveal max-w-2xl space-y-3">
               <p className="text-[11px] uppercase tracking-[0.35em] text-[#8C6A36]">
@@ -615,62 +611,30 @@ export default function JawaInvitation({
               </p>
             </div>
 
-            {/* Full-Width Cultural Photography Moment */}
-            <div className="chapter-reveal grid md:grid-cols-12 gap-8 items-center">
-              <div className="md:col-span-7">
-                <img
-                  src="/themes/jawa/photos/slide-2.jpg"
-                  alt="Prosesi Adat Jawa"
-                  loading="lazy"
-                  className="w-full h-[380px] sm:h-[460px] object-cover"
-                />
-              </div>
-              <div className="md:col-span-5 space-y-4">
-                <img src="/themes/jawa/ornaments/wayang.webp" alt="Wayang Kulit" className="w-16 opacity-80" />
-                <p className="text-[11px] uppercase tracking-[0.25em] text-[#8C6A36]">Laku Budaya</p>
-                <h3 className="font-serif text-3xl font-semibold">Harmoni Tradisi &amp; Doa</h3>
-                <p className="text-sm text-[#4A382B] leading-relaxed">
-                  Dari penyucian diri pada Siraman hingga ikrar bakti dalam Sungkeman, setiap detail busana Paes Ageng, kain Batik Sido Mukti, dan ronce melati memancarkan harapan baik.
-                </p>
-              </div>
-            </div>
-
-            {/* Interactive Cultural Folio */}
-            <div className="chapter-reveal space-y-8 pt-6 border-t border-[#261B13]/15">
-              <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[#261B13]/15 pb-4">
-                {enabledTraditions.map((tr, idx) => (
-                  <button
-                    key={tr.id}
-                    onClick={() => setActiveTraditionIdx(idx)}
-                    className={`text-xs sm:text-sm pb-1 transition ${
-                      activeTraditionIdx === idx
-                        ? 'font-semibold text-[#261B13] border-b-2 border-[#8C6A36]'
-                        : 'text-[#6E5644] hover:text-[#261B13]'
-                    }`}
-                  >
-                    {tr.title.split(' &')[0]}
-                  </button>
-                ))}
-              </div>
-
-              {activeTradition && (
-                <div className="grid md:grid-cols-12 gap-8 items-center">
-                  <div className="md:col-span-5">
+            {/* Curated Editorial Traditions Grid — No Dashboard Tab Bar */}
+            <div className="space-y-20">
+              {enabledTraditions.map((tr, idx) => (
+                <div
+                  key={tr.id}
+                  className="chapter-reveal grid md:grid-cols-12 gap-8 md:gap-12 items-center"
+                >
+                  <div className={`md:col-span-6 ${idx % 2 === 1 ? 'md:order-2' : ''}`}>
                     <img
-                      src={activeTradition.photo}
-                      alt={activeTradition.title}
-                      className="w-full h-80 object-cover"
+                      src={tr.photo}
+                      alt={tr.title}
+                      loading="lazy"
+                      className="w-full h-[320px] sm:h-[380px] object-cover shadow-lg"
                     />
                   </div>
-                  <div className="md:col-span-7 space-y-3">
+                  <div className={`md:col-span-6 space-y-3 ${idx % 2 === 1 ? 'md:order-1 md:text-right' : ''}`}>
                     <p className="text-[11px] uppercase tracking-[0.28em] text-[#8C6A36]">
-                      {activeTradition.javaneseTerm}
+                      0{idx + 1} • {tr.javaneseTerm}
                     </p>
-                    <h3 className="font-serif text-3xl sm:text-4xl font-semibold">{activeTradition.title}</h3>
-                    <p className="text-sm sm:text-base text-[#4A382B] leading-relaxed">{activeTradition.meaning}</p>
+                    <h3 className="font-serif text-3xl sm:text-4xl font-semibold">{tr.title}</h3>
+                    <p className="text-sm sm:text-base text-[#4A382B] leading-relaxed">{tr.meaning}</p>
                   </div>
                 </div>
-              )}
+              ))}
             </div>
           </div>
         </section>
@@ -680,7 +644,7 @@ export default function JawaInvitation({
       {/* BAB 05 — THE CELEBRATION (COUNTDOWN, AKAD, RESEPSI, MAPS) */}
       {/* ========================================================= */}
       {sec.show_schedule && (
-        <section id="bab-celebration" className="bg-[#140D09] text-[#F5EAD7] py-28 px-6">
+        <section id="bab-celebration" className="relative z-10 bg-[#140D09]/90 backdrop-blur-[2px] text-[#F5EAD7] py-28 px-6">
           <div className="max-w-5xl mx-auto space-y-24">
             <div className="chapter-reveal text-center space-y-3">
               <p className="text-[11px] uppercase tracking-[0.35em] text-[#D4AF37]">
@@ -840,7 +804,7 @@ export default function JawaInvitation({
       {/* ========================================================= */}
       {/* BAB 06 — THE MEMORIES (GALLERY, GIFT, RSVP & GUESTBOOK)   */}
       {/* ========================================================= */}
-      <section id="bab-memories" className="bg-[#F4EDE1] text-[#2A1D15] py-28 px-6">
+      <section id="bab-memories" className="relative z-10 bg-[#F4EDE1]/86 backdrop-blur-[2px] text-[#2A1D15] py-28 px-6">
         <div className="max-w-5xl mx-auto space-y-24">
           {/* Editorial Gallery */}
           {sec.show_gallery && data.gallery_photos.length > 0 && (
@@ -1021,7 +985,7 @@ export default function JawaInvitation({
       {/* ========================================================= */}
       {/* BAB 07 — THE FINALE (QUIET PENDOPO CANDLELIGHT CLOSING)   */}
       {/* ========================================================= */}
-      <footer id="bab-finale" className="relative py-28 px-6 text-center bg-[#120B07] text-[#F5EAD7] overflow-hidden">
+      <footer id="bab-finale" className="relative z-10 py-28 px-6 text-center bg-[#120B07]/90 text-[#F5EAD7] overflow-hidden">
         <div
           className="absolute inset-0 bg-cover bg-center opacity-25"
           style={{ backgroundImage: `url('/themes/jawa/photos/footer.webp')` }}
