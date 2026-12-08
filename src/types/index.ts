@@ -13,26 +13,86 @@ export interface User {
 
 export type SafeUser = Omit<User, 'password_hash'>;
 
+export interface InvitationSectionsConfig {
+  show_greeting: boolean;
+  show_ayah: boolean;
+  show_couple: boolean;
+  show_love_story: boolean;
+  show_quote: boolean;
+  show_schedule: boolean;
+  show_countdown: boolean;
+  show_location: boolean;
+  show_gallery: boolean;
+  show_dress_code: boolean;
+  show_gift: boolean;
+  show_rsvp: boolean;
+  show_wishes: boolean;
+}
+
 export interface InvitationData {
+  // Greetings & Religion
+  religion_mode?: 'islam' | 'general';
+  greeting_title?: string;
+  greeting_body?: string;
+  ayah_id?: 'ar-rum-21' | 'an-nisa-1' | 'al-furqan-74';
+
+  // Couple
   groom_name: string;
+  groom_nickname?: string;
+  groom_bio?: string;
   groom_parents: string;
   groom_photo: string;
   bride_name: string;
+  bride_nickname?: string;
+  bride_bio?: string;
   bride_parents: string;
   bride_photo: string;
   cover_photo: string;
+
+  // Story & Quote
+  love_story: { year: string; title: string; story: string; photo?: string }[];
+  quote_text?: string;
+  quote_author?: string;
+
+  // Schedule
   akad_date: string;
   akad_time: string;
   akad_venue: string;
+  akad_address?: string;
   resepsi_date: string;
   resepsi_time: string;
   resepsi_venue: string;
+  resepsi_address?: string;
+
+  // Location & Maps
+  venue_name?: string;
+  venue_address?: string;
+  venue_description?: string;
+  venue_photo?: string;
+  venue_lat?: string;
+  venue_lng?: string;
   maps_url: string;
-  love_story: { year: string; title: string; story: string }[];
+
+  // Gallery & Dress Code
   gallery_photos: string[];
+  dress_code?: {
+    title: string;
+    description: string;
+    colors: string[];
+  };
+
+  // Gift
   bank_accounts: { bank: string; number: string; holder: string }[];
+  gift_address?: string;
+  qris_url?: string;
+
+  // Music & Closing
   music_url: string;
   closing_message: string;
+
+  // Section Toggles
+  sections_config?: InvitationSectionsConfig;
+
   photobooth_config: {
     frame_id: string;
     event_logo: string;
@@ -138,6 +198,7 @@ export interface RSVP {
   attendance: 'hadir' | 'tidak_hadir' | 'ragu';
   guests_count: number;
   message: string;
+  is_hidden?: boolean;
   created_at: string;
 }
 

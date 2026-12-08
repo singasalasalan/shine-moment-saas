@@ -18,8 +18,11 @@ import {
   Plus,
   Trash2,
   Crown,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { EventRecord, GalleryItem, Guest, RSVP, SafeUser } from '@/types';
+import { QURAN_AYAT_OPTIONS } from '@/lib/quranAyat';
 
 const MENU = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -94,6 +97,23 @@ export default function ClientDashboardPage() {
     }
   };
 
+  const handleVenuePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!selectedEvent || !e.target.files?.[0]) return;
+    const formData = new FormData();
+    formData.append('file', e.target.files[0]);
+    formData.append('event_id', selectedEvent.event_id);
+    formData.append('subfolder', 'INVITATION');
+    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    if (res.ok) {
+      const json = await res.json();
+      setSelectedEvent({
+        ...selectedEvent,
+        invitation_data: { ...selectedEvent.invitation_data, venue_photo: json.media.url },
+      });
+      setNotice('Foto lokasi berhasil diunggah! Klik Simpan Perubahan untuk mempublikasikan.');
+    }
+  };
+
   const handleAddGuest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEvent || !newGuestName.trim()) return;
@@ -115,6 +135,26 @@ export default function ClientDashboardPage() {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ guest_id: guestId }),
+    });
+    loadEventDetails(selectedEvent.event_id);
+  };
+
+  const handleToggleRsvpHidden = async (rsvpId: string, currentHidden?: boolean) => {
+    if (!selectedEvent) return;
+    await fetch(`/api/events/${selectedEvent.event_id}/rsvp`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rsvp_id: rsvpId, is_hidden: !currentHidden }),
+    });
+    loadEventDetails(selectedEvent.event_id);
+  };
+
+  const handleDeleteRsvp = async (rsvpId: string) => {
+    if (!selectedEvent) return;
+    await fetch(`/api/events/${selectedEvent.event_id}/rsvp`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rsvp_id: rsvpId }),
     });
     loadEventDetails(selectedEvent.event_id);
   };
@@ -147,6 +187,14 @@ export default function ClientDashboardPage() {
       </div>
     );
   }
+
+  const updateInv = (patch: Partial<EventRecord['invitation_data']>) => {
+    if (!selectedEvent) return;
+    setSelectedEvent({
+      ...selectedEvent,
+      invitation_data: { ...selectedEvent.invitation_data, ...patch },
+    });
+  };
 
   return (
     <div className="min-h-screen bg-[#0E0B09] text-[#F7F3EB] flex">
@@ -264,86 +312,187 @@ export default function ClientDashboardPage() {
         )}
 
         {tab === 'editor' && selectedEvent && (
-          <div className="glass-luxury rounded-2xl p-6 space-y-5 max-w-3xl">
-            <h2 className="font-serif text-2xl text-[#F3E5AB]">Invitation Editor</h2>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs text-[#D4AF37] block mb-1">Nama Mempelai Pria</label>
-                <input
-                  type="text"
-                  value={selectedEvent.invitation_data.groom_name}
-                  onChange={(e) =>
-                    setSelectedEvent({
-                      ...selectedEvent,
-                      invitation_data: { ...selectedEvent.invitation_data, groom_name: e.target.value },
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#D4AF37] block mb-1">Nama Mempelai Wanita</label>
-                <input
-                  type="text"
-                  value={selectedEvent.invitation_data.bride_name}
-                  onChange={(e) =>
-                    setSelectedEvent({
-                      ...selectedEvent,
-                      invitation_data: { ...selectedEvent.invitation_data, bride_name: e.target.value },
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#D4AF37] block mb-1">Tanggal Akad</label>
-                <input
-                  type="date"
-                  value={selectedEvent.invitation_data.akad_date}
-                  onChange={(e) =>
-                    setSelectedEvent({
-                      ...selectedEvent,
-                      invitation_data: { ...selectedEvent.invitation_data, akad_date: e.target.value },
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#D4AF37] block mb-1">Lokasi Akad</label>
-                <input
-                  type="text"
-                  value={selectedEvent.invitation_data.akad_venue}
-                  onChange={(e) =>
-                    setSelectedEvent({
-                      ...selectedEvent,
-                      invitation_data: { ...selectedEvent.invitation_data, akad_venue: e.target.value },
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
-                />
+          <div className="glass-luxury rounded-2xl p-6 space-y-6 max-w-4xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-2xl text-[#F3E5AB]">Invitation Editor Lengkap</h2>
+              <button
+                onClick={handleSaveInvitation}
+                className="px-5 py-2.5 rounded-xl bg-[#D4AF37] text-[#0E0B09] font-semibold text-xs flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" /> Simpan Semua Perubahan
+              </button>
+            </div>
+
+            {/* Salam & Ayat Suci */}
+            <div className="p-4 rounded-2xl bg-black/30 space-y-3 border border-white/10">
+              <h3 className="text-xs uppercase tracking-widest text-[#D4AF37]">Salam Pembuka &amp; Ayat Suci</h3>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Mode Agama</label>
+                  <select
+                    value={selectedEvent.invitation_data.religion_mode || 'islam'}
+                    onChange={(e) => updateInv({ religion_mode: e.target.value as 'islam' | 'general' })}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  >
+                    <option value="islam">Islam (Bismillah &amp; Ayat Al-Qur&apos;an)</option>
+                    <option value="general">Umum / Nasional</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Pilih Ayat Al-Qur&apos;an</label>
+                  <select
+                    value={selectedEvent.invitation_data.ayah_id || 'ar-rum-21'}
+                    onChange={(e) =>
+                      updateInv({ ayah_id: e.target.value as 'ar-rum-21' | 'an-nisa-1' | 'al-furqan-74' })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  >
+                    {QURAN_AYAT_OPTIONS.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.surah} Ayat {a.ayahNumber}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
-            <div>
-              <label className="text-xs text-[#D4AF37] block mb-1">Pesan Penutup</label>
-              <textarea
-                rows={3}
-                value={selectedEvent.invitation_data.closing_message}
-                onChange={(e) =>
-                  setSelectedEvent({
-                    ...selectedEvent,
-                    invitation_data: { ...selectedEvent.invitation_data, closing_message: e.target.value },
-                  })
-                }
-                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm"
-              />
+
+            {/* Mempelai */}
+            <div className="p-4 rounded-2xl bg-black/30 space-y-3 border border-white/10">
+              <h3 className="text-xs uppercase tracking-widest text-[#D4AF37]">Data Mempelai</h3>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Nama Mempelai Pria</label>
+                  <input
+                    type="text"
+                    value={selectedEvent.invitation_data.groom_name}
+                    onChange={(e) => updateInv({ groom_name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Nama Mempelai Wanita</label>
+                  <input
+                    type="text"
+                    value={selectedEvent.invitation_data.bride_name}
+                    onChange={(e) => updateInv({ bride_name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  />
+                </div>
+              </div>
             </div>
-            <button
-              onClick={handleSaveInvitation}
-              className="px-6 py-2.5 rounded-xl bg-[#D4AF37] text-[#0E0B09] font-semibold text-xs flex items-center gap-2"
-            >
-              <Save className="w-4 h-4" /> Simpan Perubahan
-            </button>
+
+            {/* Lokasi & Google Maps */}
+            <div className="p-4 rounded-2xl bg-black/30 space-y-3 border border-white/10">
+              <h3 className="text-xs uppercase tracking-widest text-[#D4AF37]">Lokasi Acara, Foto Venue &amp; Google Maps</h3>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Nama Tempat / Venue</label>
+                  <input
+                    type="text"
+                    value={selectedEvent.invitation_data.venue_name || ''}
+                    onChange={(e) => updateInv({ venue_name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Link Google Maps</label>
+                  <input
+                    type="text"
+                    value={selectedEvent.invitation_data.maps_url}
+                    onChange={(e) => updateInv({ maps_url: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Latitude</label>
+                  <input
+                    type="text"
+                    value={selectedEvent.invitation_data.venue_lat || ''}
+                    onChange={(e) => updateInv({ venue_lat: e.target.value })}
+                    placeholder="-7.8053"
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#E5DEC9]/70 block mb-1">Longitude</label>
+                  <input
+                    type="text"
+                    value={selectedEvent.invitation_data.venue_lng || ''}
+                    onChange={(e) => updateInv({ venue_lng: e.target.value })}
+                    placeholder="110.3642"
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs text-[#E5DEC9]/70 block mb-1">Alamat Lengkap</label>
+                <input
+                  type="text"
+                  value={selectedEvent.invitation_data.venue_address || ''}
+                  onChange={(e) => updateInv({ venue_address: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#E5DEC9]/70 block mb-1">Unggah Foto Venue (ke Google Drive Event)</label>
+                <input type="file" accept="image/*" onChange={handleVenuePhotoUpload} className="text-xs" />
+              </div>
+            </div>
+
+            {/* Section Visibility Toggles */}
+            <div className="p-4 rounded-2xl bg-black/30 space-y-3 border border-white/10">
+              <h3 className="text-xs uppercase tracking-widest text-[#D4AF37]">Aktif / Nonaktifkan Bagian Undangan</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                {(
+                  [
+                    ['show_greeting', 'Salam Pembuka'],
+                    ['show_ayah', 'Ayat Suci'],
+                    ['show_couple', 'Mempelai'],
+                    ['show_love_story', 'Love Story'],
+                    ['show_quote', 'Kutipan Cinta'],
+                    ['show_schedule', 'Jadwal Acara'],
+                    ['show_countdown', 'Countdown'],
+                    ['show_location', 'Foto & Maps'],
+                    ['show_gallery', 'Galeri'],
+                    ['show_dress_code', 'Dress Code'],
+                    ['show_gift', 'Wedding Gift'],
+                    ['show_rsvp', 'RSVP'],
+                    ['show_wishes', 'Buku Tamu'],
+                  ] as const
+                ).map(([key, label]) => {
+                  const cfg = selectedEvent.invitation_data.sections_config || {
+                    show_greeting: true,
+                    show_ayah: true,
+                    show_couple: true,
+                    show_love_story: true,
+                    show_quote: true,
+                    show_schedule: true,
+                    show_countdown: true,
+                    show_location: true,
+                    show_gallery: true,
+                    show_dress_code: true,
+                    show_gift: true,
+                    show_rsvp: true,
+                    show_wishes: true,
+                  };
+                  return (
+                    <label key={key} className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={cfg[key]}
+                        onChange={(e) =>
+                          updateInv({
+                            sections_config: { ...cfg, [key]: e.target.checked },
+                          })
+                        }
+                      />
+                      <span>{label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 
@@ -356,14 +505,10 @@ export default function ClientDashboardPage() {
                 type="text"
                 value={selectedEvent.invitation_data.photobooth_config.event_title}
                 onChange={(e) =>
-                  setSelectedEvent({
-                    ...selectedEvent,
-                    invitation_data: {
-                      ...selectedEvent.invitation_data,
-                      photobooth_config: {
-                        ...selectedEvent.invitation_data.photobooth_config,
-                        event_title: e.target.value,
-                      },
+                  updateInv({
+                    photobooth_config: {
+                      ...selectedEvent.invitation_data.photobooth_config,
+                      event_title: e.target.value,
                     },
                   })
                 }
@@ -427,14 +572,26 @@ export default function ClientDashboardPage() {
                 ))}
               </div>
               <div className="glass-luxury rounded-2xl p-5 space-y-3">
-                <h3 className="font-serif text-xl text-[#F3E5AB]">RSVP & Ucapan ({rsvps.length})</h3>
+                <h3 className="font-serif text-xl text-[#F3E5AB]">Moderasi RSVP &amp; Ucapan ({rsvps.length})</h3>
                 {rsvps.map((r) => (
-                  <div key={r.rsvp_id} className="p-3 rounded-xl bg-black/30 text-xs">
-                    <div className="flex justify-between font-medium">
+                  <div key={r.rsvp_id} className="p-3 rounded-xl bg-black/30 text-xs space-y-1.5">
+                    <div className="flex justify-between font-medium items-center">
                       <span>{r.guest_name}</span>
-                      <span className="text-[#D4AF37] uppercase">{r.attendance}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[#D4AF37] uppercase">{r.attendance}</span>
+                        <button
+                          onClick={() => handleToggleRsvpHidden(r.rsvp_id, r.is_hidden)}
+                          title={r.is_hidden ? 'Tampilkan Ucapan' : 'Sembunyikan Ucapan'}
+                          className="text-[#F3E5AB]"
+                        >
+                          {r.is_hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                        <button onClick={() => handleDeleteRsvp(r.rsvp_id)} className="text-red-400">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-[#E5DEC9]/75 mt-1">{r.message}</p>
+                    <p className="text-[#E5DEC9]/75">{r.message}</p>
                   </div>
                 ))}
               </div>
