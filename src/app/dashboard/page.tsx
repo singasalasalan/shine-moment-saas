@@ -20,6 +20,11 @@ import {
   Crown,
   Eye,
   EyeOff,
+  CheckCircle2,
+  Share2,
+  QrCode,
+  FolderOpen,
+  Copy,
 } from 'lucide-react';
 import { EventRecord, GalleryItem, Guest, RSVP, SafeUser } from '@/types';
 import { QURAN_AYAT_OPTIONS } from '@/lib/quranAyat';
@@ -49,6 +54,7 @@ export default function ClientDashboardPage() {
   const [notice, setNotice] = useState('');
   const [newGuestName, setNewGuestName] = useState('');
   const [newGuestPhone, setNewGuestPhone] = useState('');
+  const [qrInput, setQrInput] = useState('');
 
   const loadEventDetails = async (eventId: string) => {
     const res = await fetch(`/api/events/${eventId}`);
@@ -90,11 +96,44 @@ export default function ClientDashboardPage() {
       body: JSON.stringify({
         event_name: selectedEvent.event_name,
         event_date: selectedEvent.event_date,
+        status: selectedEvent.status,
+        google_drive_folder_url: selectedEvent.google_drive_folder_url,
         invitation_data: selectedEvent.invitation_data,
       }),
     });
     if (res.ok) {
-      setNotice('Perubahan undangan berhasil disimpan dan langsung aktif!');
+      setNotice('Perubahan undangan & link Google Drive berhasil disimpan dan langsung aktif!');
+    }
+  };
+
+  const handleTogglePublish = async () => {
+    if (!selectedEvent) return;
+    const nextStatus = selectedEvent.status === 'active' ? 'draft' : 'active';
+    const res = await fetch(`/api/events/${selectedEvent.event_id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    if (res.ok) {
+      setSelectedEvent({ ...selectedEvent, status: nextStatus });
+      setNotice(nextStatus === 'active' ? 'Undangan telah dipublikasikan!' : 'Undangan diubah ke mode Draft.');
+    }
+  };
+
+  const handleCheckIn = async (payload: { guest_id?: string; qr_token?: string; checked_in?: boolean }) => {
+    if (!selectedEvent) return;
+    const res = await fetch(`/api/events/${selectedEvent.event_id}/guests/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setNotice(`Check-in ${data.guest.name} berhasil diperbarui!`);
+      setQrInput('');
+      loadEventDetails(selectedEvent.event_id);
+    } else {
+      setNotice(data.error || 'QR Token tidak ditemukan.');
     }
   };
 
@@ -266,19 +305,54 @@ export default function ClientDashboardPage() {
         )}
 
         {tab === 'overview' && selectedEvent && (
-          <div className="grid sm:grid-cols-3 gap-4">
-            <div className="glass-luxury rounded-2xl p-5">
-              <div className="text-xs text-[#E5DEC9]/70">Event Aktif</div>
-              <div className="font-serif text-xl text-[#F3E5AB] mt-1">{selectedEvent.event_name}</div>
-              <div className="text-xs text-[#D4AF37] mt-1">Status: {selectedEvent.status}</div>
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="glass-luxury rounded-2xl p-5">
+                <div className="text-xs text-[#E5DEC9]/70">Status Publikasi</div>
+                <div className="font-serif text-xl text-[#F3E5AB] mt-1 uppercase">{selectedEvent.status}</div>
+                <button
+                  onClick={handleTogglePublish}
+                  className="mt-2 px-3 py-1 rounded-lg bg-[#D4AF37]/20 text-[#D4AF37] text-[11px] font-semibold"
+                >
+                  {selectedEvent.status === 'active' ? 'Jadikan Draft' : 'Publikasikan'}
+                </button>
+              </div>
+              <div className="glass-luxury rounded-2xl p-5">
+                <div className="text-xs text-[#E5DEC9]/70">Pengunjung Undangan</div>
+                <div className="font-serif text-3xl font-bold text-[#D4AF37] mt-1">
+                  {selectedEvent.views_count || 0}
+                </div>
+              </div>
+              <div className="glass-luxury rounded-2xl p-5">
+                <div className="text-xs text-[#E5DEC9]/70">RSVP Hadir / Total</div>
+                <div className="font-serif text-3xl font-bold text-[#D4AF37] mt-1">
+                  {rsvps.filter((r) => r.attendance === 'hadir').length} / {rsvps.length}
+                </div>
+              </div>
+              <div className="glass-luxury rounded-2xl p-5">
+                <div className="text-xs text-[#E5DEC9]/70">Tamu Check-In</div>
+                <div className="font-serif text-3xl font-bold text-[#D4AF37] mt-1">
+                  {guests.filter((g) => g.checked_in).length} / {guests.length}
+                </div>
+              </div>
             </div>
-            <div className="glass-luxury rounded-2xl p-5">
-              <div className="text-xs text-[#E5DEC9]/70">Total RSVP Masuk</div>
-              <div className="font-serif text-3xl font-bold text-[#D4AF37] mt-1">{rsvps.length}</div>
-            </div>
-            <div className="glass-luxury rounded-2xl p-5">
-              <div className="text-xs text-[#E5DEC9]/70">Daftar Tamu</div>
-              <div className="font-serif text-3xl font-bold text-[#D4AF37] mt-1">{guests.length}</div>
+
+            <div className="glass-luxury rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="text-xs text-[#D4AF37] uppercase tracking-wider">URL Undangan Unik Anda</div>
+                <div className="text-sm font-mono text-[#F3E5AB]">
+                  /invitation/{selectedEvent.invitation_slug}
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(`${window.location.origin}/invitation/${selectedEvent.invitation_slug}`);
+                  setNotice('Link undangan berhasil disalin!');
+                }}
+                className="px-4 py-2 rounded-xl bg-[#D4AF37] text-[#0E0B09] text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" /> Salin Link Undangan
+              </button>
             </div>
           </div>
         )}
@@ -322,6 +396,23 @@ export default function ClientDashboardPage() {
               >
                 <Save className="w-4 h-4" /> Simpan Semua Perubahan
               </button>
+            </div>
+
+            {/* Google Drive Folder Link Per Client */}
+            <div className="p-4 rounded-2xl bg-[#D4AF37]/10 space-y-2 border border-[#D4AF37]/35">
+              <h3 className="text-xs uppercase tracking-widest text-[#D4AF37] flex items-center gap-1.5">
+                <FolderOpen className="w-4 h-4" /> Link Google Drive Event Anda
+              </h3>
+              <p className="text-[11px] text-[#E5DEC9]/75">
+                Tempel link folder Google Drive Anda sendiri (pastikan akses Editor/Anyone sesuai pengaturan Apps Script) agar foto undangan &amp; hasil Virtual Photobooth tamu langsung tersimpan ke Drive Anda.
+              </p>
+              <input
+                type="text"
+                placeholder="https://drive.google.com/drive/folders/..."
+                value={selectedEvent.google_drive_folder_url || ''}
+                onChange={(e) => setSelectedEvent({ ...selectedEvent, google_drive_folder_url: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-black/50 border border-[#D4AF37]/35 text-xs"
+              />
             </div>
 
             {/* Salam & Ayat Suci */}
@@ -596,6 +687,24 @@ export default function ClientDashboardPage() {
 
         {tab === 'rsvp' && (
           <div className="space-y-6">
+            {/* QR Check-In Scanner / Lookup */}
+            <div className="glass-luxury rounded-2xl p-4 flex flex-wrap items-center gap-3">
+              <QrCode className="w-5 h-5 text-[#D4AF37]" />
+              <input
+                type="text"
+                placeholder="Masukkan / Scan Kode QR Tamu (misal: SM-001-...)"
+                value={qrInput}
+                onChange={(e) => setQrInput(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs flex-1"
+              />
+              <button
+                onClick={() => handleCheckIn({ qr_token: qrInput.trim(), checked_in: true })}
+                className="px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-semibold flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-4 h-4" /> Check-In QR
+              </button>
+            </div>
+
             <form onSubmit={handleAddGuest} className="glass-luxury rounded-2xl p-4 flex flex-wrap gap-3">
               <input
                 type="text"
@@ -607,7 +716,7 @@ export default function ClientDashboardPage() {
               />
               <input
                 type="text"
-                placeholder="No. WhatsApp"
+                placeholder="No. WhatsApp (misal: 62812...)"
                 value={newGuestPhone}
                 onChange={(e) => setNewGuestPhone(e.target.value)}
                 className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs"
@@ -619,18 +728,55 @@ export default function ClientDashboardPage() {
 
             <div className="grid md:grid-cols-2 gap-6">
               <div className="glass-luxury rounded-2xl p-5 space-y-3">
-                <h3 className="font-serif text-xl text-[#F3E5AB]">Daftar Tamu ({guests.length})</h3>
-                {guests.map((g) => (
-                  <div key={g.guest_id} className="flex items-center justify-between p-3 rounded-xl bg-black/30 text-xs">
-                    <div>
-                      <div className="font-medium">{g.name}</div>
-                      <div className="text-[#E5DEC9]/60">{g.phone}</div>
+                <h3 className="font-serif text-xl text-[#F3E5AB]">Daftar Tamu &amp; WhatsApp ({guests.length})</h3>
+                {guests.map((g) => {
+                  const invUrl =
+                    typeof window !== 'undefined' && selectedEvent
+                      ? `${window.location.origin}/invitation/${selectedEvent.invitation_slug}?to=${encodeURIComponent(g.name)}`
+                      : '';
+                  const waText = encodeURIComponent(
+                    `Kepada Yth. ${g.name}, kami mengundang Anda menghadiri pernikahan kami. Buka undangan: ${invUrl}`
+                  );
+                  const cleanPhone = g.phone.replace(/^0/, '62').replace(/\D/g, '');
+                  return (
+                    <div key={g.guest_id} className="p-3 rounded-xl bg-black/30 text-xs space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="font-medium flex items-center gap-2">
+                            <span>{g.name}</span>
+                            {g.checked_in && (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">
+                                Checked-In
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[#E5DEC9]/60">
+                            {g.phone} {g.qr_token ? `• QR: ${g.qr_token}` : ''}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleCheckIn({ guest_id: g.guest_id, checked_in: !g.checked_in })}
+                            className="px-2.5 py-1 rounded-lg bg-white/10 text-[10px]"
+                          >
+                            {g.checked_in ? 'Batal Check-In' : 'Check-In'}
+                          </button>
+                          <a
+                            href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center gap-1 text-[10px]"
+                          >
+                            <Share2 className="w-3 h-3" /> WA
+                          </a>
+                          <button onClick={() => handleDeleteGuest(g.guest_id)} className="text-red-400">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <button onClick={() => handleDeleteGuest(g.guest_id)} className="text-red-400">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               <div className="glass-luxury rounded-2xl p-5 space-y-3">
                 <h3 className="font-serif text-xl text-[#F3E5AB]">Moderasi RSVP &amp; Ucapan ({rsvps.length})</h3>

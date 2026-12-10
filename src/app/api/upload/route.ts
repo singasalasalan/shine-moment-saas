@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
 
     const db = await getDb();
     let ownerId = '';
+    let eventDriveFolderUrl = '';
 
     if (isPhotoboothGuest && subfolder === 'PHOTOBOOTH') {
       // Public photobooth guest upload: verify event exists and is active
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Event photobooth tidak aktif.' }, { status: 404 });
       }
       ownerId = evt.owner_id;
+      eventDriveFolderUrl = evt.google_drive_folder_url || '';
     } else {
       const auth = await requireAuth();
       if ('error' in auth) {
@@ -36,6 +38,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: ownership.error }, { status: ownership.status });
       }
       ownerId = ownership.event.owner_id;
+      eventDriveFolderUrl = ownership.event.google_drive_folder_url || '';
     }
 
     const validationError = validateUploadFile(file.type, file.size);
@@ -53,6 +56,7 @@ export async function POST(req: NextRequest) {
       fileName: file.name,
       mimeType: file.type,
       buffer,
+      eventDriveFolderUrl,
     });
 
     const mediaItem = {

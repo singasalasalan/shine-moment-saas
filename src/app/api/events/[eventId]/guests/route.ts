@@ -38,6 +38,8 @@ export async function POST(
     name: String(name).trim(),
     phone: String(phone || '').trim(),
     group: String(group || 'Umum').trim(),
+    qr_token: `SM-${eventId.slice(-3).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+    checked_in: false,
     created_at: new Date().toISOString(),
   };
   db.Guests.push(guest);

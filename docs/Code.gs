@@ -39,6 +39,12 @@ function setupSheets() {
   getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_FOLDER_NAME);
 }
 
+function extractDriveFolderId_(urlOrId) {
+  if (!urlOrId) return '';
+  const match = String(urlOrId).match(/[-\w]{25,}/);
+  return match ? match[0] : String(urlOrId);
+}
+
 function getOrCreateFolder_(parent, name) {
   const folders = parent.getFoldersByName(name);
   if (folders.hasNext()) return folders.next();
@@ -62,23 +68,36 @@ function doPost(e) {
     }
 
     if (action === 'uploadFile') {
-      const root = getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_FOLDER_NAME);
-      const usersDir = getOrCreateFolder_(root, 'USERS');
-      const userDir = getOrCreateFolder_(usersDir, body.userId);
-      const eventsDir = getOrCreateFolder_(userDir, 'EVENTS');
-      const eventDir = getOrCreateFolder_(eventsDir, body.eventId);
-      const subDir = getOrCreateFolder_(eventDir, body.subfolder || 'UPLOADS');
+      let targetFolder = null;
+      const customFolderId = extractDriveFolderId_(body.eventDriveFolderUrl);
+      if (customFolderId) {
+        try {
+          const clientBase = DriveApp.getFolderById(customFolderId);
+          targetFolder = getOrCreateFolder_(clientBase, body.subfolder || 'PHOTOBOOTH');
+        } catch (err) {
+          targetFolder = null;
+        }
+      }
+
+      if (!targetFolder) {
+        const root = getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_FOLDER_NAME);
+        const usersDir = getOrCreateFolder_(root, 'USERS');
+        const userDir = getOrCreateFolder_(usersDir, body.userId);
+        const eventsDir = getOrCreateFolder_(userDir, 'EVENTS');
+        const eventDir = getOrCreateFolder_(eventsDir, body.eventId);
+        targetFolder = getOrCreateFolder_(eventDir, body.subfolder || 'UPLOADS');
+      }
 
       const bytes = Utilities.base64Decode(body.base64);
       const blob = Utilities.newBlob(bytes, body.mimeType, body.fileName);
-      const file = subDir.createFile(blob);
+      const file = targetFolder.createFile(blob);
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 
       return ContentService.createTextOutput(
         JSON.stringify({
           ok: true,
           driveFileId: file.getId(),
-          url: 'https://drive.google.com/uc?export=view&id=' + file.getId()
+          url: 'https://lh3.googleusercontent.com/d/' + file.getId()
         })
       ).setMimeType(ContentService.MimeType.JSON);
     }

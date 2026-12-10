@@ -48,13 +48,21 @@ export async function PATCH(
   }
 
   const current = db.Events[idx];
-  // Clients can update event_name, event_date, invitation_data; only Admin can change owner_id, status, expires_at
+  // Clients can update event_name, event_date, publish status ('active'|'draft'), and invitation_data
+  const nextStatus =
+    auth.user.role === 'admin'
+      ? body.status ?? current.status
+      : body.status === 'active' || body.status === 'draft'
+      ? body.status
+      : current.status;
+
   db.Events[idx] = {
     ...current,
     event_name: body.event_name ?? current.event_name,
     event_date: body.event_date ?? current.event_date,
-    theme_id: auth.user.role === 'admin' ? body.theme_id ?? current.theme_id : current.theme_id,
-    status: auth.user.role === 'admin' ? body.status ?? current.status : current.status,
+    theme_id: body.theme_id ?? current.theme_id,
+    google_drive_folder_url: body.google_drive_folder_url ?? current.google_drive_folder_url,
+    status: nextStatus,
     expires_at: auth.user.role === 'admin' ? body.expires_at ?? current.expires_at : current.expires_at,
     invitation_data: body.invitation_data
       ? { ...current.invitation_data, ...body.invitation_data }

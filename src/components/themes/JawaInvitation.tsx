@@ -143,6 +143,12 @@ export default function JawaInvitation({
   }, [data.akad_date]);
 
   useEffect(() => {
+    if (!isDemo && eventId) {
+      fetch(`/api/events/${eventId}/view`, { method: 'POST' }).catch(() => {});
+    }
+  }, [isDemo, eventId]);
+
+  useEffect(() => {
     const onScroll = () => setShowBackTop(window.scrollY > 600);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);

@@ -27,6 +27,7 @@ export interface InvitationSectionsConfig {
   show_gift: boolean;
   show_rsvp: boolean;
   show_wishes: boolean;
+  show_trivia?: boolean;
 }
 
 export interface InvitationData {
@@ -92,10 +93,11 @@ export interface InvitationData {
   venue_lng?: string;
   maps_url: string;
 
-  // Gallery, Video, FAQ & Dress Code
+  // Gallery, Video, FAQ, Trivia & Dress Code
   gallery_photos: string[];
   video_url?: string;
   guest_faqs?: { q: string; a: string }[];
+  wedding_trivia?: { question: string; options: string[]; answerIdx: number }[];
   dress_code?: {
     title: string;
     description: string;
@@ -134,7 +136,9 @@ export interface EventRecord {
   invitation_slug: string;
   status: 'active' | 'draft' | 'expired';
   drive_folder_id: string;
+  google_drive_folder_url?: string;
   expires_at: string;
+  views_count?: number;
   invitation_data: InvitationData;
   created_at: string;
 }
@@ -209,6 +213,9 @@ export interface Guest {
   name: string;
   phone: string;
   group: string;
+  qr_token?: string;
+  checked_in?: boolean;
+  checked_in_at?: string;
   created_at: string;
 }
 

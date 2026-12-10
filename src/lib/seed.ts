@@ -119,6 +119,23 @@ export function createDefaultInvitationData(
         a: 'Ya, pengisian RSVP di bagian bawah undangan sangat membantu kami dalam menyiapkan kenyamanan tempat duduk dan jamuan Anda.',
       },
     ],
+    wedding_trivia: [
+      {
+        question: 'Di kota mana kedua mempelai pertama kali bertemu?',
+        options: ['Bandung', 'Yogyakarta', 'Surakarta'],
+        answerIdx: 1,
+      },
+      {
+        question: 'Pada tahun berapa momen lamaran keluarga berlangsung?',
+        options: ['2023', '2024', '2025'],
+        answerIdx: 2,
+      },
+      {
+        question: 'Apa motif batik yang melambangkan cinta kasih orang tua dalam tradisi Jawa?',
+        options: ['Parang Rusak', 'Truntum', 'Kawung'],
+        answerIdx: 1,
+      },
+    ],
     dress_code: {
       title: 'Busana Tamu Kehormatan',
       description: 'Kami mengundang Anda untuk mengenakan busana Batik Nusantara atau bernuansa Earth Tone, Ivory, dan Cokelat Tua.',
@@ -146,6 +163,7 @@ export function createDefaultInvitationData(
       show_gift: true,
       show_rsvp: true,
       show_wishes: true,
+      show_trivia: true,
     },
     photobooth_config: {
       frame_id: 'pb-gold-classic',
@@ -372,10 +390,11 @@ export function generateSeedDatabase(): DatabaseSchema {
       },
     ],
     PhotoboothThemes: [
+      { pb_theme_id: 'pb-jawa-keraton', name: 'Keraton Jawa Heritage', adat_category: 'jawa', frame_style: 'batik-border', accent_color: '#D4AF37', is_active: true },
+      { pb_theme_id: 'pb-sunda-floral', name: 'Sunda Parahyangan', adat_category: 'sunda', frame_style: 'floral-arch', accent_color: '#C5A059', is_active: true },
+      { pb_theme_id: 'pb-minang-songket', name: 'Songket Minangkabau', adat_category: 'minangkabau', frame_style: 'songket-ornate', accent_color: '#D4AF37', is_active: true },
+      { pb_theme_id: 'pb-bali-ukir', name: 'Puri Agung Bali', adat_category: 'bali', frame_style: 'bali-carving', accent_color: '#D4AF37', is_active: true },
       { pb_theme_id: 'pb-gold-classic', name: 'Champagne Gold Luxury', adat_category: 'universal', frame_style: 'double-gold', accent_color: '#D4AF37', is_active: true },
-      { pb_theme_id: 'pb-jawa-batik', name: 'Batik Keraton Frame', adat_category: 'jawa', frame_style: 'batik-border', accent_color: '#C5A059', is_active: true },
-      { pb_theme_id: 'pb-minang-songket', name: 'Songket Maroon Gold', adat_category: 'minangkabau', frame_style: 'songket-ornate', accent_color: '#7A1C1C', is_active: true },
-      { pb_theme_id: 'pb-bali-ukir', name: 'Ukiran Puri Bali', adat_category: 'bali', frame_style: 'bali-carving', accent_color: '#B8860B', is_active: true },
     ],
     Events: [
       {

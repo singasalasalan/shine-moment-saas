@@ -94,6 +94,7 @@ export async function saveUploadedFile(params: {
   fileName: string;
   mimeType: string;
   buffer: Buffer;
+  eventDriveFolderUrl?: string;
 }): Promise<{ url: string; driveFileId: string }> {
   const safeName = `${Date.now()}-${params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const relDir = path.join('uploads', params.userId, params.eventId, params.subfolder);
@@ -116,6 +117,7 @@ export async function saveUploadedFile(params: {
           action: 'uploadFile',
           userId: params.userId,
           eventId: params.eventId,
+          eventDriveFolderUrl: params.eventDriveFolderUrl || '',
           subfolder: params.subfolder,
           fileName: safeName,
           mimeType: params.mimeType,
