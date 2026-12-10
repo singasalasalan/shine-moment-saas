@@ -122,7 +122,7 @@ export default function HomePage() {
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </a>
               <Link
-                href="/photobooth/evt-001"
+                href="/photobooth/demo"
                 className="px-7 py-3.5 rounded-full glass-luxury text-[#F3E5AB] text-sm font-medium hover:border-[#D4AF37] transition flex items-center gap-2"
               >
                 <Camera className="w-4 h-4 text-[#D4AF37]" />
@@ -261,7 +261,7 @@ export default function HomePage() {
               </li>
             </ul>
             <Link
-              href="/photobooth/evt-001"
+              href="/photobooth/demo"
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#AA8220] text-[#0E0B09] font-semibold text-sm hover:shadow-[0_0_25px_rgba(212,175,55,0.4)] transition"
             >
               <Camera className="w-4 h-4" />
@@ -466,7 +466,7 @@ export default function HomePage() {
           <div className="flex gap-6 text-xs text-[#E5DEC9]/70">
             <Link href="/login" className="hover:text-[#D4AF37]">Login</Link>
             <Link href="/order" className="hover:text-[#D4AF37]">Order</Link>
-            <Link href="/photobooth/evt-001" className="hover:text-[#D4AF37]">Photobooth</Link>
+            <Link href="/photobooth/demo" className="hover:text-[#D4AF37]">Photobooth</Link>
           </div>
         </div>
       </footer>

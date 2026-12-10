@@ -14,6 +14,8 @@ import {
   Upload,
   QrCode,
   RotateCcw,
+  Mic,
+  Square,
 } from 'lucide-react';
 
 const STUDIO_FILTERS = [
@@ -67,9 +69,11 @@ function drawCover(
 
 export default function VirtualPhotoboothPage() {
   const params = useParams();
-  const eventId = String(params?.eventId || 'evt-001');
+  const eventId = String(params?.eventId || 'demo');
+  const isDemo = eventId === 'demo';
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [mirror, setMirror] = useState(true);
@@ -88,6 +92,11 @@ export default function VirtualPhotoboothPage() {
   const [saving, setSaving] = useState(false);
   const [savedUrl, setSavedUrl] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState('');
+
+  // Voice Note state
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
+  const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -243,8 +252,35 @@ export default function VirtualPhotoboothPage() {
     });
   };
 
+  const toggleVoiceNote = async () => {
+    if (recordingVoice && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecordingVoice(false);
+      return;
+    }
+    try {
+      const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(audioStream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        setVoiceBlob(blob);
+        setVoiceUrl(URL.createObjectURL(blob));
+        audioStream.getTracks().forEach((t) => t.stop());
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingVoice(true);
+    } catch {
+      setSavedMsg('Izin mikrofon diperlukan untuk merekam Voice Note.');
+    }
+  };
+
   const handleSaveToDrive = async () => {
-    if (!composedUrl) return;
+    if (!composedUrl || isDemo) return;
     setSaving(true);
     setSavedMsg('');
     try {
@@ -258,12 +294,23 @@ export default function VirtualPhotoboothPage() {
 
       const res = await fetch('/api/upload', { method: 'POST', body: formData });
       const data = await res.json();
+
+      if (voiceBlob) {
+        const vForm = new FormData();
+        vForm.append('file', new File([voiceBlob], `voicenote-${Date.now()}.webm`, { type: 'audio/webm' }));
+        vForm.append('event_id', eventId);
+        vForm.append('subfolder', 'PHOTOBOOTH');
+        vForm.append('photobooth_guest', 'true');
+        vForm.append('caption', 'Voice Note Ucapan');
+        await fetch('/api/upload', { method: 'POST', body: vForm });
+      }
+
       if (res.ok && data.media) {
         const fullUrl = data.media.url.startsWith('http')
           ? data.media.url
           : `${window.location.origin}${data.media.url}`;
         setSavedUrl(fullUrl);
-        setSavedMsg('Foto berhasil disimpan ke Google Drive & Galeri Event!');
+        setSavedMsg('Foto & Voice Note berhasil disimpan ke Google Drive Event!');
       } else {
         setSavedMsg(data.error || 'Gagal menyimpan foto.');
       }
@@ -283,9 +330,17 @@ export default function VirtualPhotoboothPage() {
           </Link>
           <div className="flex items-center gap-2 text-[#D4AF37]">
             <Sparkles className="w-4 h-4" />
-            <span className="font-serif text-lg font-semibold">SHINE MOMENT • Virtual Photobooth</span>
+            <span className="font-serif text-lg font-semibold">
+              SHINE MOMENT • {isDemo ? 'Demo Virtual Photobooth' : 'Virtual Photobooth'}
+            </span>
           </div>
         </div>
+
+        {isDemo && (
+          <div className="p-3.5 rounded-2xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-xs text-[#F3E5AB] text-center">
+            Mode Demo: Anda dapat mencoba seluruh frame, filter, dan voice note. Hasil tidak disimpan ke database kami—langsung download ke HP Anda.
+          </div>
+        )}
 
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           {/* CAMERA / RESULT */}
@@ -412,6 +467,25 @@ export default function VirtualPhotoboothPage() {
               </button>
             </div>
 
+            {/* Voice Note Recorder */}
+            <div className="p-3.5 rounded-2xl bg-black/35 border border-white/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-[#D4AF37]">Voice Note Ucapan</span>
+                <button
+                  onClick={toggleVoiceNote}
+                  className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${
+                    recordingVoice ? 'bg-red-500 text-white animate-pulse' : 'bg-white/10 text-[#F3E5AB]'
+                  }`}
+                >
+                  {recordingVoice ? <Square className="w-3 h-3" /> : <Mic className="w-3 h-3" />}
+                  {recordingVoice ? 'Stop Rekam' : 'Rekam Suara'}
+                </button>
+              </div>
+              {voiceUrl && (
+                <audio src={voiceUrl} controls className="w-full h-8" />
+              )}
+            </div>
+
             <div className="flex flex-wrap gap-3 pt-2">
               {!composedUrl ? (
                 <>
@@ -436,15 +510,17 @@ export default function VirtualPhotoboothPage() {
                     download={`shine-moment-${Date.now()}.png`}
                     className="flex-1 py-3 rounded-xl bg-[#D4AF37] text-[#0E0B09] font-semibold text-xs flex items-center justify-center gap-2"
                   >
-                    <Download className="w-4 h-4" /> Download
+                    <Download className="w-4 h-4" /> Download ke HP
                   </a>
-                  <button
-                    onClick={handleSaveToDrive}
-                    disabled={saving}
-                    className="flex-1 py-3 rounded-xl border border-[#D4AF37] text-[#F3E5AB] font-semibold text-xs flex items-center justify-center gap-2"
-                  >
-                    <Save className="w-4 h-4" /> {saving ? 'Menyimpan...' : 'Simpan ke Drive'}
-                  </button>
+                  {!isDemo && (
+                    <button
+                      onClick={handleSaveToDrive}
+                      disabled={saving}
+                      className="flex-1 py-3 rounded-xl border border-[#D4AF37] text-[#F3E5AB] font-semibold text-xs flex items-center justify-center gap-2"
+                    >
+                      <Save className="w-4 h-4" /> {saving ? 'Menyimpan...' : 'Simpan ke Drive'}
+                    </button>
+                  )}
                   <button
                     onClick={() => {
                       setComposedUrl(null);

@@ -12,6 +12,9 @@ const ALLOWED_MIME_TYPES = [
   'image/gif',
   'audio/mpeg',
   'audio/mp3',
+  'audio/webm',
+  'audio/ogg',
+  'audio/mp4',
   'video/mp4',
 ];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
